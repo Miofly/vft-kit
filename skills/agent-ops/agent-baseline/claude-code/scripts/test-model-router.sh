@@ -7,6 +7,10 @@
 # healthy (rules live in global CLAUDE.md) and only reports missing router variants.
 # Needs the source cache from install-model-router.sh; prints SKIP when it is missing.
 set -euo pipefail
+# Isolation: host model env vars (e.g. ANTHROPIC_MODEL when running inside a cc instance)
+# override the fixture HOME's settings.json inside the router's current_model_effort(),
+# so every routing assertion fails for the wrong reason. Keep the test hermetic.
+unset ANTHROPIC_MODEL ANTHROPIC_SMALL_FAST_MODEL CLAUDE_MODEL_ROUTER_CHILD
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SRC="${MODEL_ROUTER_DIR:-$HOME/.cache/vft-kit/claude-model-router-hook}"
 REV="$(sed -n 's/^REV="\(.*\)"$/\1/p' "$DIR/install-model-router.sh")"
