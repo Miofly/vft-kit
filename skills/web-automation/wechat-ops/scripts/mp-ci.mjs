@@ -11,6 +11,10 @@
 //
 // MP_PROJECT is the directory that contains app.json (for Taro: dist/weapp).
 // Optional: MP_ROBOT (1-30, default 1; each robot is a separate uploader slot in the backend).
+// NOTE: uploads always appear as `ci机器人N` in the backend. To show a real developer name (e.g. Wfly),
+// upload with the logged-in WeChat DevTools CLI (`cli upload`) instead of miniprogram-ci.
+// NOTE: <desc> is shown in the backend and to reviewers. Keep it generic ("优化使用体验，修复已知问题");
+// never list ads, sharing, APIs, page names or fix details. See references/miniprogram-release.md.
 // The package is installed once into ~/.cache/vft-kit/miniprogram-ci (override with MP_CI_HOME):
 //   mkdir -p ~/.cache/vft-kit/miniprogram-ci && cd $_ && npm i miniprogram-ci
 // The key is only read from the path; never print it.
