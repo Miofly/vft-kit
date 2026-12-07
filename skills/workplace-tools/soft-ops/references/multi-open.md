@@ -32,6 +32,8 @@ DUAL_EGO_PROFILE="Profile 3" zsh $D/clone-app.sh "/Applications/<App>.app" 3    
 DUAL_REPLACE=1 DUAL_EGO_PROFILE="Profile 1" zsh $D/clone-app.sh "/Applications/<App>.app" 2   # 重建
 ```
 
+- 副本名必须带编号（硬规则）：双开叫 `<App>2`，三开 `<App>3`，编号等于实例序号，不省略编号（不叫 `<App> Copy`/`<App> (2)`）。`clone-app.sh` 的 `CFBundleName`/`CFBundleDisplayName` 和本地化 `.strings` 都按这个格式改，Dock、Cmd+Tab、窗口标题（应用自己设的除外）都能区分；启动器路线用 `<名称><编号>.app`。
+- 本地化名称：应用若带 `Contents/Resources/*.lproj/InfoPlist.strings`（AStudio 3.8.0 实测），Dock 和 Cmd+Tab 读的是里面的 `CFBundleDisplayName`，只改 Info.plist 两个副本仍同名。脚本按原文名精确改写这几行；这些文件是 UTF-8 文本，`plutil -replace` 会报 `Conversion to OpenStep format is not supported`，用 `sed`。应用窗口标题仍可能由应用内 `app.setName` 决定，改包名不改它。
 - 多开：编号递增，每份一个 HOME（默认 `~/Library/Application Support/<名小写、空格换 ->-<编号>/home`，`DUAL_HOME` 覆盖）。编号与 ego profile 的对应由使用者固定（私有层记录），同一个 profile 不要给同一网站的两个账号。
 - 重建（源应用升级、改选项、给旧副本加 ego 绑定）：`DUAL_REPLACE=1`。副本在跑时拒绝（退出码 4），先正常退出它（`osascript -e 'tell application id "<新 id>" to quit'`）。包里不含用户数据，HOME 不动，重建后登录态沿用（2026-11-08 WorkBuddy AI2 实测：重建后仍是原第二账号，未弹钥匙串）。同名已存在且没给 `DUAL_REPLACE` 时退出码 3。
 - 删除副本：先退出，`lsregister -u <副本>.app` 再删包；要连数据一起删，再删它的 HOME（不可恢复，先确认）。别把旧 .app 留在其他目录，Spotlight 会列出多个同名应用。

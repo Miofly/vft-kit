@@ -56,7 +56,7 @@ assert all(v["target"]["model"] in ("haiku", "opus") for v in cfg["classes"].val
 assert cfg["classifier"]["cli_fallback"] is False
 PY
 bash "$tmp/tests/test-hook.sh" >/dev/null
-( cd "$tmp" && python3 -m unittest discover -s tests -q 2>/dev/null )
+( cd "$tmp" && python3 -m unittest discover -s tests -q )
 pre(){ printf '%s' "{\"tool_input\":{\"subagent_type\":\"$1\",\"prompt\":\"$2\"},\"cwd\":\"/x\"}" | HOME="$tmp/home" python3 "$H/pre_tool_use.py"; }
 mkdir -p "$tmp/home/.claude/agents"
 sed -i.bak 's/"advisory"/"on"/' "$tmp/home/.claude/model-router.json"
@@ -68,8 +68,16 @@ pre custom '下载 LoRA 并校验 sha256，列出大小' | grep -q '"model": "ha
 pre general-purpose '清理 other/temp 下的旧截图' | grep -q '"model": "haiku"'
 CLAUDE_PLUGIN_ROOT="$tmp/plugins/claude-model-router-hook" pre general-purpose '清理 other/temp 下的旧截图' | grep -q '"subagent_type": "router:haiku"'
 # backend tag: the subagent model env picks the tagged variant, so the panel shows the backend that really runs it.
-! grep -q '^model:' "$tmp"/plugins/claude-model-router-hook/agents/xf-opus-high.md   # "model: opus" would run the main model
-CLAUDE_CODE_SUBAGENT_MODEL='xf-spark-x2.6[1m]' CLAUDE_PLUGIN_ROOT="$tmp/plugins/claude-model-router-hook" pre general-purpose '清理 other/temp 下的旧截图' | grep -q '"subagent_type": "router:xf-haiku"' && ! CLAUDE_CODE_SUBAGENT_MODEL=xf-spark-x2.6 CLAUDE_PLUGIN_ROOT="$tmp/plugins/claude-model-router-hook" pre general-purpose '清理 other/temp 下的旧截图' | grep -q '"model":'
+[ -z "$(find "$tmp/plugins/claude-model-router-hook/agents" -name 'xf*.md' -print)" ]
+for alias in xf router:xf router:xf-haiku ccmax:xf; do
+  pre "$alias" '清理 other/temp 下的旧截图' | grep -q '"permissionDecision": "deny"'
+done
+CLAUDE_CODE_SUBAGENT_MODEL='xf-spark-x2.6[1m]' pre general-purpose '清理 other/temp 下的旧截图' | grep -q '"permissionDecision": "deny"'
+printf '%s\n' '{"tool_input":{"model":"ccmax:xf","prompt":"清理旧截图"}}' | HOME="$tmp/home" python3 "$H/pre_tool_use.py" | grep -q '"permissionDecision": "deny"'
+mkdir -p "$tmp/home/.claude-other" "$tmp/home/project"
+printf '%s\n' '{"version":2,"subagent_enforcement":"off"}' > "$tmp/home/.claude-other/model-router.json"
+[ -z "$(jq -nc --arg cwd "$tmp/home/project" '{cwd:$cwd,tool_input:{prompt:"清理 other/temp 下的旧截图",subagent_type:"general-purpose"}}' | HOME="$tmp/home" CLAUDE_CONFIG_DIR="$tmp/home/.claude-other" python3 "$H/pre_tool_use.py")" ]
+rm -f "$tmp/home/.claude-other/model-router.json"
 CLAUDE_CODE_SUBAGENT_MODEL='codex[1m]' CLAUDE_PLUGIN_ROOT="$tmp/plugins/claude-model-router-hook" pre general-purpose '实现 VideoTaskService 的重试逻辑' | grep -q '"subagent_type": "router:codex-opus-'
 CLAUDE_CODE_SUBAGENT_MODEL='claude-opus-5-5[1m]' CLAUDE_PLUGIN_ROOT="$tmp/plugins/claude-model-router-hook" pre general-purpose '实现 VideoTaskService 的重试逻辑' | grep -q '"subagent_type": "router:opus-'
 # offload: marker on -> mechanical generic spawns go to the named offload agent; off, other classes, or an instance

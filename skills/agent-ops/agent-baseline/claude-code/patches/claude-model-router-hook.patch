@@ -262,86 +262,6 @@ index b94160d..5d999b7 100644
  model: opus
  effort: xhigh
  router-generated: true
-diff --git a/plugins/claude-model-router-hook/agents/xf-haiku.md b/plugins/claude-model-router-hook/agents/xf-haiku.md
-new file mode 100644
-index 0000000..01acbec
---- /dev/null
-+++ b/plugins/claude-model-router-hook/agents/xf-haiku.md
-@@ -0,0 +1,10 @@
-+---
-+name: xf-haiku
-+description: Router-internal; do not use.
-+disallowedTools: Agent
-+router-generated: true
-+---
-+
-+Complete the delegated task exactly as prompted; return a concise report.
-+
-+Work directly and finish this narrow mechanical task yourself; do not delegate it.
-diff --git a/plugins/claude-model-router-hook/agents/xf-opus-high.md b/plugins/claude-model-router-hook/agents/xf-opus-high.md
-new file mode 100644
-index 0000000..7295db5
---- /dev/null
-+++ b/plugins/claude-model-router-hook/agents/xf-opus-high.md
-@@ -0,0 +1,10 @@
-+---
-+name: xf-opus-high
-+description: Router-internal; do not use.
-+effort: high
-+router-generated: true
-+---
-+
-+Complete the delegated task exactly as prompted; return a concise report.
-+
-+Work directly unless the task has independent, self-contained portions that need parallel investigation. Never delegate mechanical work merely to verify it; when delegation is justified, give each child a narrow scope and ask for a concise report.
-diff --git a/plugins/claude-model-router-hook/agents/xf-opus-max.md b/plugins/claude-model-router-hook/agents/xf-opus-max.md
-new file mode 100644
-index 0000000..8da00e5
---- /dev/null
-+++ b/plugins/claude-model-router-hook/agents/xf-opus-max.md
-@@ -0,0 +1,10 @@
-+---
-+name: xf-opus-max
-+description: Router-internal; do not use.
-+effort: max
-+router-generated: true
-+---
-+
-+Complete the delegated task exactly as prompted; return a concise report.
-+
-+Work directly unless the task has independent, self-contained portions that need parallel investigation. Never delegate mechanical work merely to verify it; when delegation is justified, give each child a narrow scope and ask for a concise report.
-diff --git a/plugins/claude-model-router-hook/agents/xf-opus-medium.md b/plugins/claude-model-router-hook/agents/xf-opus-medium.md
-new file mode 100644
-index 0000000..39a1c0f
---- /dev/null
-+++ b/plugins/claude-model-router-hook/agents/xf-opus-medium.md
-@@ -0,0 +1,10 @@
-+---
-+name: xf-opus-medium
-+description: Router-internal; do not use.
-+effort: medium
-+router-generated: true
-+---
-+
-+Complete the delegated task exactly as prompted; return a concise report.
-+
-+Work directly unless the task has independent, self-contained portions that need parallel investigation. Never delegate mechanical work merely to verify it; when delegation is justified, give each child a narrow scope and ask for a concise report.
-diff --git a/plugins/claude-model-router-hook/agents/xf-opus-xhigh.md b/plugins/claude-model-router-hook/agents/xf-opus-xhigh.md
-new file mode 100644
-index 0000000..3115ff8
---- /dev/null
-+++ b/plugins/claude-model-router-hook/agents/xf-opus-xhigh.md
-@@ -0,0 +1,10 @@
-+---
-+name: xf-opus-xhigh
-+description: Router-internal; do not use.
-+effort: xhigh
-+router-generated: true
-+---
-+
-+Complete the delegated task exactly as prompted; return a concise report.
-+
-+Work directly unless the task has independent, self-contained portions that need parallel investigation. Never delegate mechanical work merely to verify it; when delegation is justified, give each child a narrow scope and ask for a concise report.
 diff --git a/plugins/claude-model-router-hook/hooks/hooks.json b/plugins/claude-model-router-hook/hooks/hooks.json
 index 7502daa..0a33c97 100644
 --- a/plugins/claude-model-router-hook/hooks/hooks.json
@@ -376,11 +296,14 @@ diff --git a/plugins/claude-model-router-hook/hooks/pre_tool_use.py b/plugins/cl
 index 27533aa..2318406 100644
 --- a/plugins/claude-model-router-hook/hooks/pre_tool_use.py
 +++ b/plugins/claude-model-router-hook/hooks/pre_tool_use.py
-@@ -5,7 +5,9 @@ Thin wiring only; all logic lives in the router package. Never denies:
- either emits permissionDecision "allow" JSON or exits 0 silently (FR-13, FR-18).
+@@ -4,8 +4,10 @@
+-Thin wiring only; all logic lives in the router package. Never denies:
+-either emits permissionDecision "allow" JSON or exits 0 silently (FR-13, FR-18).
++Thin wiring for Agent/Task: deny retired executors before applying normal routing.
  """
  
 +import glob
++import json
  import os
 +import re
  import sys
@@ -397,15 +320,19 @@ index 27533aa..2318406 100644
  GENERIC_TYPES = ("general-purpose", "default", "claude")
  
  
-@@ -31,6 +35,17 @@ def _env_model_warning(decision_model):
+@@ -31,6 +35,21 @@ def _env_model_warning(decision_model):
      )
  
  
++def _is_xf(value):
++    return isinstance(value, str) and bool(re.match(r"^xf(?:[-\[]|$)", value.rsplit(":", 1)[-1], re.I))
++
++
 +def _backend_tag(cfg):
 +    """vft-kit patch: tag of the backend CLAUDE_CODE_SUBAGENT_MODEL names, or None.
 +
 +    Only that env: a tagged agent file names no model, so the env is what runs it. Family = text before the first
-+    "-" with any [1m] suffix dropped (xf-spark-x2.6[1m] -> xf); claude-* and tags not in variant_tags -> None.
++    "-" with any [1m] suffix dropped (codex[1m] -> codex); unconfigured tags return None.
 +    """
 +    real = os.environ.get("CLAUDE_CODE_SUBAGENT_MODEL") or ""
 +    family = real.split("[")[0].strip().split("-")[0]
@@ -415,7 +342,7 @@ index 27533aa..2318406 100644
  def _resolve_variant(variant, cwd):
      """Subagent_type for a variant, or None when no usable agent file backs it.
  
-@@ -65,6 +80,76 @@ def _resolve_variant(variant, cwd):
+@@ -65,6 +84,77 @@ def _resolve_variant(variant, cwd):
      return None
  
  
@@ -438,6 +365,8 @@ index 27533aa..2318406 100644
 +def _offload_agent(name, cwd):
 +    """vft-kit patch: subagent_type for an offload agent name, or None. A file in this plugin's agents dir resolves as
 +    "router:<name>" (shown next to the routed variants in the agent panel); otherwise a user/project agent, bare."""
++    if _is_xf(name):
++        return None
 +    name = name.split(":")[-1]
 +    root = os.environ.get("CLAUDE_PLUGIN_ROOT")
 +    if root and variants.is_installed(os.path.join(root, "agents"), name):
@@ -481,8 +410,7 @@ index 27533aa..2318406 100644
 +    target, marker = off.get("subagent_type"), off.get("marker")
 +    if not isinstance(target, str) or not isinstance(marker, str):
 +        return None, None
-+    # "{config_dir}" makes the switch per Claude Code instance: every instance reads the same ~/.claude/model-router.json,
-+    # and an instance that is itself the offload backend must not offload to itself.
++    # Each profile has its own offload switch.
 +    config_dir = os.environ.get("CLAUDE_CONFIG_DIR") or str(Path.home() / ".claude")
 +    if not os.path.exists(os.path.expanduser(marker.replace("{config_dir}", config_dir))):
 +        return None, None
@@ -492,9 +420,16 @@ index 27533aa..2318406 100644
  @hookio.fail_open
  def main():
      if hookio.is_child():
-@@ -80,13 +165,15 @@ def main():
+@@ -80,13 +170,22 @@ def main():
  
      subagent_type = tool_input.get("subagent_type")
++    if (_is_xf(subagent_type) or _is_xf(tool_input.get("model"))
++            or _is_xf(os.environ.get("CLAUDE_CODE_SUBAGENT_MODEL"))
++            or prompt.split("\n", 1)[0].strip().lower() == "[xf]"):
++        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse",
++                     "permissionDecision": "deny", "permissionDecisionReason": "xf is not a delegation target"}}))
++        sys.exit(0)
++
      if isinstance(subagent_type, str) and (
 -        subagent_type.startswith(PLUGIN_PREFIX + "routed-")
 -        or subagent_type.startswith("routed-")
@@ -510,7 +445,7 @@ index 27533aa..2318406 100644
      enforcement = cfg.get("subagent_enforcement", "on")
      if enforcement == "off":
          sys.exit(0)
-@@ -104,6 +191,64 @@ def main():
+@@ -104,6 +203,64 @@ def main():
          prompt, target, cfg, delegated=bool(event.get("agent_id"))
      )
  
@@ -575,7 +510,7 @@ index 27533aa..2318406 100644
      explicit = tool_input.get("model")
      if explicit is not None:
          # Explicit caller model: NO injection, respect it (locked decision 4).
-@@ -146,7 +291,15 @@ def main():
+@@ -146,7 +303,15 @@ def main():
      # Variant set comes from the configured class targets, so the hook can only
      # ever select a variant this config declares (and install.sh generated).
      declared = variants.variant_map(cfg).get((decision.model, decision.effort))
@@ -592,7 +527,7 @@ index 27533aa..2318406 100644
      uninstalled = declared if (generic and declared and not variant) else None
      if variant:
          updated["subagent_type"] = variant
-@@ -160,6 +313,10 @@ def main():
+@@ -160,6 +325,10 @@ def main():
          warning = _env_model_warning(decision.model)
          if warning:
              messages.append(warning)
@@ -607,15 +542,50 @@ diff --git a/plugins/claude-model-router-hook/hooks/router/config.py b/plugins/c
 index f128379..bf569a6 100644
 --- a/plugins/claude-model-router-hook/hooks/router/config.py
 +++ b/plugins/claude-model-router-hook/hooks/router/config.py
-@@ -9,6 +9,8 @@ DEFAULTS = {
+@@ -3,4 +3,5 @@
+ import copy
+ import json
++import os
+ import pathlib
+ import re
+@@ -9,6 +10,8 @@ DEFAULTS = {
      "version": 2,
      "apply_mode": "warn",
      "allow_fable_autoswitch": False,
-+    # vft-kit patch: backend tags with their own variant copies (router:xf-opus-high); see variants.tagged_variants.
-+    "variant_tags": ["xf", "codex", "glm"],
++    # Backend tags with their own variant copies; see variants.tagged_variants.
++    "variant_tags": ["codex", "glm"],
      "subagent_enforcement": "on",
      "classifier": {
          "cli_fallback": True,
+@@ -250,11 +253,10 @@
+ def global_config_path():
+-    """Global config path: canonical ~/.claude/model-router.json, with a
+-    fallback to ~/.claude/hooks/model-router.json (legacy hook-dir layout).
+-
+-    Returns None when neither exists, which load_config reads as "defaults
+-    only". Shared by all three hook entrypoints so they cannot disagree about
+-    which file a session is routed by.
+-    """
++    """Prefer the active profile's config; fall back to the official defaults."""
++    profile = os.environ.get("CLAUDE_CONFIG_DIR")
++    if profile:
++        instance = pathlib.Path(profile).expanduser() / "model-router.json"
++        if instance.exists():
++            return instance
+     canonical = pathlib.Path.home() / ".claude" / "model-router.json"
+     if canonical.exists():
+         return canonical
+@@ -287,7 +289,10 @@ def load_config(global_path=None, cwd=None):
+     # Project config (walk up from CWD to find .claude/model-router.json)
+     search_root = pathlib.Path(cwd) if cwd else pathlib.Path.cwd()
+     for parent in [search_root, *search_root.parents]:
++        # The home config is global, not a project overlay over a profile.
++        if parent == pathlib.Path.home():
++            break
+         project_path = parent / ".claude" / "model-router.json"
+         if project_path.exists():
+             config = merge(config, _load_file_as_v2(project_path))
+             break
 diff --git a/plugins/claude-model-router-hook/hooks/router/taxonomy.py b/plugins/claude-model-router-hook/hooks/router/taxonomy.py
 index f3dc941..91ef44f 100644
 --- a/plugins/claude-model-router-hook/hooks/router/taxonomy.py

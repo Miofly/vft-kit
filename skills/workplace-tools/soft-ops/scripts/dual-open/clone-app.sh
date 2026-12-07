@@ -63,6 +63,12 @@ for h in "$app/Contents/Frameworks/$name Helper"*.app(N); do
   mv "$h" "${h:h}/$hn.app"
 done
 
+# Localized InfoPlist.strings (UTF-8 text, plutil cannot rewrite) override CFBundleDisplayName/CFBundleName in Dock and Cmd+Tab (AStudio does this).
+for s in "$app/Contents/Resources/"*.lproj/InfoPlist.strings(N); do
+  sed -i '' -e "s/^\"CFBundleDisplayName\" *= *\"$name\";/\"CFBundleDisplayName\" = \"$new\";/" \
+    -e "s/^\"CFBundleName\" *= *\"$name\";/\"CFBundleName\" = \"$new\";/" "$s"
+done
+
 res=$app/Contents/Resources
 w=$app/Contents/MacOS/$newexe
 cat > "$w" <<EOF
