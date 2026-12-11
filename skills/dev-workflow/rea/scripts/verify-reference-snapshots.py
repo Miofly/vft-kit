@@ -12,6 +12,7 @@ SNAPSHOTS = {
     "craft-anything": (13, 90888),
     "bla": (13, 77389),
     "awesome-rea": (10, 10178089),
+    "zword": (1, 15288),
 }
 
 

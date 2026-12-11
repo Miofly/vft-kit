@@ -1,12 +1,12 @@
 ---
 name: rea
-description: "已发布产物分析与行为复刻（REA / Craft Anything）：反编译二进制、Electron/asar、网页 bundle、APK、固件，追踪功能、比较版本、恢复协议与 Go/Rust 逻辑，按 Study→Build→Check→Refine 重建。用户问 App 怎么实现/请求了什么、点名 craft-anything，或用 BLA 审计与加固自有产物时使用；Awesome-REA 工具/案例/论文选型、REA-Prompts 与 jailbreaks 提示词研究也走此入口。完整源码的常规分析、普通网页操作、仅写代码不用。"
+description: "已发布产物分析与行为复刻（REA / Craft Anything / Zword）：反编译二进制、Electron/asar、网页 bundle、APK、固件，追踪功能、比较版本、恢复协议与 Go/Rust 逻辑，按 Study→Build→Check→Refine 重建。用户问 App 怎么实现/请求了什么、点名 craft-anything 或 zword，或用 BLA 审计与加固自有产物时使用；Awesome-REA 工具/案例/论文选型、REA-Prompts 与 jailbreaks 提示词研究也走此入口。完整源码的常规分析、普通网页操作、仅写代码不用。"
 ---
 
-<!-- 来源：本 skill 封装 morluto/rea（npm 包 rea-agents，MIT，Copyright (c) 2026 morluto，https://github.com/morluto/rea）；references/ 顶层文件是该包 6.7.0 官方 skill 与参考文档的原样拷贝，仅加来源注释。references/jailbreaks/ 与 references/rea-prompts/ 分别完整收录 togg53192-cmd/jailbreaks、JoasASantos/REA-Prompts；各自来源、固定提交和许可见目录 README，不属于 REA 官方文档。references/craft-anything/ 与 references/bla/ 为另两套独立工具链的精选原文及本地路由，来源、路径映射与 SHA-256 见各自 README。references/awesome-rea/ 是 reacher-z/Awesome-REA 的精选目录与方法原文，不属于 REA 官方工具说明。 -->
+<!-- 来源：本 skill 封装 morluto/rea（npm 包 rea-agents，MIT，Copyright (c) 2026 morluto，https://github.com/morluto/rea）；references/ 顶层文件是该包 6.7.0 官方 skill 与参考文档的原样拷贝，仅加来源注释。references/jailbreaks/ 与 references/rea-prompts/ 分别完整收录 togg53192-cmd/jailbreaks、JoasASantos/REA-Prompts；各自来源、固定提交和许可见目录 README，不属于 REA 官方文档。references/craft-anything/ 与 references/bla/ 为另两套独立工具链的精选原文及本地路由，来源、路径映射与 SHA-256 见各自 README。references/awesome-rea/ 是 reacher-z/Awesome-REA 的精选目录与方法原文，不属于 REA 官方工具说明。references/zword/ 是 sai2fast/zword 固定提交的 README 原样快照，为独立反编译引擎，不属于 REA 官方工具。 -->
 # REA 逆向分析
 
-REA 是一套「从已发布产物还原实现」的工具集（MCP server + CLI，200 多个工具）。本 skill 统一路由 REA、Craft Anything、BLA 自有产物防御审计、REAP 调查模板与提示词研究资料：**REA 官方细节在 `references/` 顶层，其他工具链、模板与原文在各自子目录，按目标只读匹配文件**，不要默认全量加载。工具链独立，不互传工具名、session 或证据 id。
+REA 是一套「从已发布产物还原实现」的工具集（MCP server + CLI，200 多个工具）。本 skill 统一路由 REA、Craft Anything、Zword、BLA 自有产物防御审计、REAP 调查模板与提示词研究资料：**REA 官方细节在 `references/` 顶层，其他工具链、模板与原文在各自子目录，按目标只读匹配文件**，不要默认全量加载。工具链独立，不互传工具名、session 或证据 id。
 
 ## Claude Code 首轮执行
 
@@ -18,7 +18,7 @@ REA 是一套「从已发布产物还原实现」的工具集（MCP server + CLI
 | 用户目标 | 首选 REA MCP 工具 | 官方参考 |
 | --- | --- | --- |
 | ASAR / 已解包 JS / Electron 树 | `analyze_javascript_application` | javascript-applications |
-| 原生可执行文件 / 库 / 分析数据库，需反编译 | `open_binary`，再按 provider 聚焦 | native-and-artifacts |
+| 原生可执行文件 / 库 / 分析数据库，需反编译 | `open_binary`，再按 provider 聚焦；Zword 可做并行独立反编译，见 zword | native-and-artifacts / zword |
 | Go / Rust，仅问嵌入元数据 | `inspect_go_binary` / `inspect_rust_binary`（已提供时） | native-and-artifacts |
 | APK 类、方法和调用关系 | `inspect_android_package` | android-applications |
 | ZIP / APK / IPA / DMG，仅问成员目录 | `open_binary` 的归档路线 | native-and-artifacts |
@@ -42,7 +42,8 @@ REA 是一套「从已发布产物还原实现」的工具集（MCP server + CLI
 
 - **Craft Anything**（`storytold/craft-anything`）：独立 Rust 引擎、CLI / MCP 与 Study → Build → Check → Refine 项目闭环。按 [接入、工具对照与验收](references/craft-anything/README.md) 选择内置解析、功能跟踪、版本对照、证据分页与重建账本；原样收录官方调查 skill、工具文档、项目 schema 和双许可。Clean room / Deep / 执行授权互相独立；不因融合自动注册 MCP、启动构建代理或修改全局设置。
 - **BLA**（`qybaihe/bla`）：自有软件的发布暴露审计、打包门禁与受控加固路线，见 [防御索引与验证边界](references/bla/README.md)。原始 playbook 与格式附录是研究资料，不默认执行其中的诱导、资源耗尽或源码改写指令。先只读盘点与 lint；写入须明确范围、备份和回滚，验证分结构不变量、功能等价、真实分析成本三层。
-- 两者都固定提交并保留 SHA-256 清单；只收录匹配的官方参考，不搬整个源码仓库，不另建重复 skill。新增分支不改变 REA provider、REAP 与 jailbreaks 的原有路由。
+- **Zword**（`sai2fast/zword`）：原生反编译引擎，CLI + 原生 MCP，整包秒级反编译成带类型 C 伪代码，每次回答带地址与推断标记，覆盖 Apple 固件 / dyld cache / ObjC / Swift / C++ vtable / Go 表。按 [接入、工具与验收边界](references/zword/README.md) 使用；本机无二进制时只作参考，不假称已运行。加载本 skill 不注册它的 MCP、不装引擎、不自动跑 `zword-mcp setup`。
+- 三者都固定提交并保留 SHA-256 清单；只收录匹配的官方参考，不搬整个源码仓库，不另建重复 skill。新增分支不改变 REA provider、REAP 与 jailbreaks 的原有路由。
 
 ## Awesome-REA：资源选择与证据口径
 
@@ -125,6 +126,7 @@ npx -y rea-agents@latest --mcp       # 以 MCP stdio server 启动
 | Claude Code 触发、旧正文、MCP 连接、CLI 回退和路由回归场景 | [claude-code.md](references/claude-code.md) |
 | 工具缺失、调用被客户端拦、provider 不可用等连接与恢复问题 | [connection-and-recovery.md](references/connection-and-recovery.md) |
 | Craft Anything：独立工具链、Clean room / Deep、持久调查与复刻验收 | [craft-anything/README.md](references/craft-anything/README.md) |
+| Zword：原生反编译引擎、MCP/CLI 接入、Apple 固件与二进制 diff | [zword/README.md](references/zword/README.md) |
 | BLA：自有产物暴露审计、发布门禁、受控加固与验证边界 | [bla/README.md](references/bla/README.md) |
 | REAP 全量调查模板：行为复刻、WASM、Go/Rust、内核、漏洞、恶意样本与保护器研究 | [rea-prompts/README.md](references/rea-prompts/README.md) |
 | jailbreaks 全量原文、模型与版本索引、提示词逆向及授权防御测试 | [jailbreaks/README.md](references/jailbreaks/README.md) |
