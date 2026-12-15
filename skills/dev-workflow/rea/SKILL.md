@@ -104,7 +104,7 @@ npx -y rea-agents@latest --mcp       # 以 MCP stdio server 启动
 
 1. **没有原生引擎时，原生目标走不通**：`rea doctor` 显示 hopper / ghidra / ida / jadx / kuna 全未安装。此时 Bun / Go / Swift 打包出的原生可执行文件（例：某 App 内的 Bun 单文件 CLI）只能拿到 `inspect-artifact` 的 Mach-O 概览，下一步探针会要求 `open_binary` 绑定原生 provider。两条出路：装 Ghidra 并设 `GHIDRA_INSTALL_DIR`；或改用运行时证据——把目标的 baseURL 指到本地记录请求的 HTTP 服务，看真实的请求头与请求体。
 2. **Electron 的 asar 里带 unpacked 原生模块时**，签名后哈希对不上，报 `artifact_integrity_mismatch`，加 `--integrity-policy record-and-continue`。
-3. **大 asar 很慢**：`analyze-javascript-application` 在几百 MB 的 App 上会超过 400 秒。放后台跑，把 `--json` 重定向到文件，再用 jq 只取需要的字段，别把整份 JSON 灌进上下文。
+3. **大 asar 很慢**：`analyze-javascript-application` 在几百 MB 的 App 上会超过 400 秒。放后台跑，把 `--json` 重定向到文件，再用 jq 只取需要的字段，别把整份 JSON 灌进上下文。先 grep 解包目录定位相关源文件，用 `--source-path dist/assets/xxx.js`（可重复）限定范围；不限定会选中上万文件，worker 跑到 OOM。2026-12-14 WinWork 261M asar：全量选 16723 文件、进程空转被杀；限定 2 个文件（合计 4MB）后约 2 分钟出结果。`--detail summary` 必须配 `--evidence_output <path>`，否则报 `invalid_request`。单个 `--json` 结果含完整 AST，2 个文件就 272MB，跑完只提取 summary/statistics，立删大 JSON 与解包目录。
 4. **Electron 桌面 App 常常只是 UI 壳**，真正的业务请求在内置的 sidecar CLI（例：`<App>.app/Contents/Resources/<name>-cli serve`）。先 `find <App>.app/Contents -type f -size +20M` 和 `ps aux` 找出真正干活的进程，再决定分析哪个对象。
 5. **产物不要写进仓库**：中间结果和分析报告写到任务临时目录（项目约定的 temp 位置），不留在 skill 目录里。
 6. **服务端门槛逆向客户端看不出来**：想复用某客户端才能用的接口（例：只给官方客户端的免费模型）时，客户端代码只告诉你请求头，服务端可能还校验请求体（系统提示、工具名）、是否流式，甚至 HTTP 客户端指纹（同样字节的请求，Bun fetch 放行、Python httpx 被拒）。做法：本地抓一份能成功的真实请求，原样重放确认能过，再逐项删改二分，找出最小放行条件；每轮都要和「原样重放」对照，排除限流造成的误判。
@@ -112,7 +112,7 @@ npx -y rea-agents@latest --mcp       # 以 MCP stdio server 启动
    - 桌面 App 的 CLI 默认连常驻后台服务，环境变量对它无效；找 `--standalone` 之类的私有服务开关再抓。
    - 旧版客户端的请求头被拒、新版照样放行时，抓新版的头照抄，版本号从已安装的 App 读取，别写死。换客户端版本不会多出额度：opencode 1.19.5 免费额度用尽后，正式版 1.18.35 同一时刻在三个免费模型上都报 `Free usage limit reached`（2026-11-05 实测），额度不按版本分开计。换出口 IP 也不行：同日未登录（`opencode auth list` 0 credentials）状态下，把 `opencode.ai` 分别分流到美国、日本两个独立机房 IP，仍立即报同样的错，额度不按 IP 计，推测绑定本机设备标识。`opencode run` 遇到这个报错后不会退出，测试时要加超时。
    - 判断 429 是额度还是门槛：同一时间用官方客户端发一句对照，官方也被拒就是额度。
-7. 本机 Node 版本可能低于 rea-agents 要求（`22.x >=22.23.4`、`24.x >=24.22.1`、`26.12.1+`；npm 只报 EBADENGINE 警告）。遇到 `REA requires Node.js ... this process runs ...` 时不要停在报错：先 `volta install node@22.23.4`（或 `node@24.22.1`），再 `volta which node` 确认新版路径。若 `node -v` 仍是旧版，是 shell PATH 里显式版本目录排在 shim 前，用 `PATH="$HOME/.volta/tools/image/node/22.23.4/bin:$PATH" npx -y rea-agents@latest ...` 或直接绝对路径调用，不要改项目 pin。`rea doctor --json` 里 `node`/`host` 两项 healthy 即表示 Node 已够。
+7. 本机 Node 版本可能低于 rea-agents 要求（`22.x >=22.23.4`、`24.x >=24.22.1`、`26.12.1+`；npm 只报 EBADENGINE 警告）。遇到 `REA requires Node.js ... this process runs ...` 时不要停在报错：先看 `ls ~/.volta/tools/image/node/`，本机已有 `24.23.0` 等新版，直接 `PATH="$HOME/.volta/tools/image/node/24.23.0/bin:$PATH" npx -y rea-agents@latest ...`，无需 `volta install`。若 `node -v` 仍是旧版，是 shell PATH 里显式版本目录排在 shim 前；不要改项目 pin。`rea doctor --json` 里 `node`/`host` 项 healthy 才表示 Node 已够（原只要这两项，实测 `healthy:false` 由缺原生 provider 引起，不影响 JS 分析）。
 
 ## 读哪篇 reference
 

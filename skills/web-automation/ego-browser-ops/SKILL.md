@@ -5,7 +5,7 @@ description: ego-browser（ego-lite）全功能操作手册：探测安装升级
 
 # ego-browser-ops
 
-ego-browser（ego lite，Chromium 内核，Agent 与用户共用的浏览器）的公共操作手册。本文按 ego lite 0.6.2.7 / 官方指南 v2.2.0 整理；**官方指南是真值**：`ego-browser skill` 打印当前版本指南（末行 `[ego-browser:skill] end of guide`，缺则被截断，存文件分段读）；`help()` / `help("page.click")` 在脚本内打印签名和少见选项。个人 profile、已登录账号等私有约定不在本层（见 vft-ai `ego-browser-ops-private`）。
+ego-browser（ego lite，Chromium 内核，Agent 与用户共用的浏览器）的公共操作手册。本文按 ego lite 0.6.2.7 / 官方指南 v2.2.0 整理；**官方指南是真值**：`ego-browser skill` 打印当前版本指南（末行 `[ego-browser:skill] end of guide`，缺则被截断，存文件分段读）；`help()` / `help("page.click")` 在脚本内打印签名和少见选项。个人 profile、已登录账号等私有约定不在本层（见 vft-ai `web-ops` 的 `references/ego/profiles.md`）。
 
 > **入口**：`command -v ego-browser`，有就按本手册；没有或按 [install](references/install.md) 排障后仍连不上，才回退 Playwright。用户点名 ego 时直接跑真实浏览器命令，失败再诊断安装。
 > **浏览器/API 边界**：远端业务读写遵守 [浏览器到 API 强制演进](../../BROWSER_API_EVOLUTION.md)：登录、验证码、2FA、纯视觉验收留在浏览器；认证后的业务读写找实际接口（`page.fetch` 复用登录态），写后独立回读。

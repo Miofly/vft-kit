@@ -56,6 +56,7 @@ node "$SKILL_DIR/scripts/github-ops.mjs" workflow run --repo owner/repo --workfl
 
 ## 规则
 
+- 禁止用 GitHub Actions hosted runner（含公开仓库免费 runner）开 RDP/VNC/远程桌面当云电脑用。GitHub 将远程访问 runner 视为安全滥用，哪怕短暂连接也会自动封号且只能人工申诉（官方社区 `community/discussions/183878`、`mxschmitt/action-tmate#104` 有多个实例）。封号会连带标记所属组织，且不能靠换新账号规避。需要云端 Windows 时用合规云桌面（TeleAgent 天翼云电脑、阿里云无影等）或本地虚拟机。
 - 写 Secret、删除 Secret、重跑或触发 workflow 前，确认目标仓库和动作在用户授权范围内。
 - `secret set` 禁止接受 `--value`，避免密钥进入 shell history 和进程列表。
 - 写入后用 `secret list` 核验名称/更新时间；GitHub 不支持读回 Secret 原值。
