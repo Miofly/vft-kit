@@ -7,7 +7,7 @@
 ```typescript
 // 在其他 skill 中调用
 const { execSync } = require('child_process');
-const skillDir = '/path/to/vft-kit/skills/web-automation/web-scrape';
+const skillDir = '/path/to/vft-kit/skills/dev-workflow/rea/scraper';
 
 const result = execSync(
   `node ${skillDir}/scripts/scrape.mjs ${url} --format markdown --out ${outDir}`,

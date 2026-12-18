@@ -1,4 +1,4 @@
-# web-scrape - 项目总结
+# rea scraper - 项目总结
 
 > **浏览器后端规则（以 SKILL.md 为准）**：本机有 ego-lite（`command -v ego-browser`）时，所有需要浏览器的抓取（登录态、截图、网络请求）都走 ego-lite，每次抓取开一个独立 task space、结束即关闭，自动选择和回退都不选 Playwright。下文的 Playwright 内容只适用于没有 ego-lite 的环境。
 
@@ -9,7 +9,7 @@
 ## 📁 文件结构
 
 ```
-vft-kit/skills/web-automation/web-scrape/
+vft-kit/skills/dev-workflow/rea/scraper/
 ├── SKILL.md                        # 完整使用文档（主文档）
 ├── QUICKSTART.md                   # 快速开始指南
 ├── install-deps.sh                 # 依赖安装脚本
@@ -74,7 +74,7 @@ spawn('node', [join(__dirname, 'playwright-worker.mjs'), url, ...args]);
 ### 1. 安装依赖
 
 ```bash
-cd <vft-kit-root>/skills/web-automation/web-scrape
+cd <vft-kit-root>/skills/dev-workflow/rea/scraper
 ./install-deps.sh
 ```
 
@@ -92,7 +92,7 @@ node tests/integration.test.mjs
 
 预期输出：
 ```
-🧪 web-scrape 集成测试
+🧪 rea scraper 集成测试
 
 检查 Python 依赖...
   Python: ✅
@@ -140,7 +140,7 @@ node scripts/scrape.mjs https://example.com --tool scrapling
 直接对 Claude Code 说：
 
 ```
-用 web-scrape 抓取 https://docs.python.org 并转成 Markdown
+用 rea scraper 抓取 https://docs.python.org 并转成 Markdown
 ```
 
 或：

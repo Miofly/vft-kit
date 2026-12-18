@@ -1,12 +1,12 @@
 ---
 name: rea
-description: "已发布产物分析与行为复刻（REA / Craft Anything / Zword）：反编译二进制、Electron/asar、网页 bundle、APK、固件，追踪功能、比较版本、恢复协议与 Go/Rust 逻辑，按 Study→Build→Check→Refine 重建。用户问 App 怎么实现/请求了什么、点名 craft-anything 或 zword，或用 BLA 审计与加固自有产物时使用；Awesome-REA 工具/案例/论文选型、REA-Prompts 与 jailbreaks 提示词研究也走此入口。完整源码的常规分析、普通网页操作、仅写代码不用。"
+description: "已发布产物分析与复刻（REA / Craft Anything / Zword / 网页抓取）：反编译二进制、Electron/asar、网页 bundle、APK、固件，追踪功能、比较版本、恢复协议与 Go/Rust 逻辑；网页与网站目标的抓取、接口采集、资源下载、截图和整站复刻走内置 scraper（Scrapling / Crawl4AI / ego-lite / Playwright）；按 Study→Build→Check→Refine 重建。用户问 App 怎么实现/请求了什么、要点名 craft-anything 或 zword、要抓取网页/解析 XHR/绕过 Cloudflare/复刻网站或页面时使用；Awesome-REA 工具/案例/论文选型、REA-Prompts 与 jailbreaks 提示词研究、用 BLA 审计与加固自有产物也走此入口。完整源码的常规分析、仅写代码不用。"
 ---
 
 <!-- 来源：本 skill 封装 morluto/rea（npm 包 rea-agents，MIT，Copyright (c) 2026 morluto，https://github.com/morluto/rea）；references/ 顶层文件是该包 6.7.0 官方 skill 与参考文档的原样拷贝，仅加来源注释。references/jailbreaks/ 与 references/rea-prompts/ 分别完整收录 togg53192-cmd/jailbreaks、JoasASantos/REA-Prompts；各自来源、固定提交和许可见目录 README，不属于 REA 官方文档。references/craft-anything/ 与 references/bla/ 为另两套独立工具链的精选原文及本地路由，来源、路径映射与 SHA-256 见各自 README。references/awesome-rea/ 是 reacher-z/Awesome-REA 的精选目录与方法原文，不属于 REA 官方工具说明。references/zword/ 是 sai2fast/zword 固定提交的 README 原样快照，为独立反编译引擎，不属于 REA 官方工具。 -->
 # REA 逆向分析
 
-REA 是一套「从已发布产物还原实现」的工具集（MCP server + CLI，200 多个工具）。本 skill 统一路由 REA、Craft Anything、Zword、BLA 自有产物防御审计、REAP 调查模板与提示词研究资料：**REA 官方细节在 `references/` 顶层，其他工具链、模板与原文在各自子目录，按目标只读匹配文件**，不要默认全量加载。工具链独立，不互传工具名、session 或证据 id。
+REA 是一套「从已发布产物还原实现」的工具集（MCP server + CLI，200 多个工具）。本 skill 统一路由 REA、Craft Anything、Zword、BLA 自有产物防御审计、REAP 调查模板与提示词研究资料，以及网页/网站目标的抓取与复刻（内置 `scraper/`，原 `web-scrape` skill 已并入）：**REA 官方细节在 `references/` 顶层，其他工具链、模板与原文在各自子目录，抓取实现在 `scraper/`，按目标只读匹配文件**，不要默认全量加载。工具链独立，不互传工具名、session 或证据 id。
 
 ## Claude Code 首轮执行
 
@@ -14,6 +14,8 @@ REA 是一套「从已发布产物还原实现」的工具集（MCP server + CLI
 2. **已发布软件分析默认双工具**：同时使用 REA 与 `craft-anything-cli`（或其对应 MCP）独立读取同一份、同哈希的目标。REA 按下表取证；Craft 按 [双工具交叉核验](references/craft-anything/README.md#双工具交叉核验) 选工具。一个已出证据，不免除另一工具的交叉核验；已有证据可复用，但版本、哈希和范围须一致。
 3. **确认实际运行**：优先现有 MCP 或本机 CLI，不先跑 setup。REA 缺入口见 [Claude Code 接入与回退](references/claude-code.md)；工具或 provider 不支持时写明缺哪一段及实际错误，继续可做部分，但不称双工具验证完成。只写工具名、读取 skill、运行 `--help` 或仅识别文件格式，不算完成核心逻辑分析。
 4. **对账后再重建**：对关键入口、调用、条件、状态与副作用逐项附 REA/Craft 证据和地址。相同底层反编译器不算两份独立结论。分歧用反汇编、匹配版本源码或获授权的最小行为观察裁决；未解标未知。交付分别标原始源码、恢复的伪代码、独立重建代码；不能保证从闭源二进制无损恢复原始源码。
+
+**网页 / 网站 / 在线页面目标**：不走反编译通道，先按 [scraper/SCRAPING.md](scraper/SCRAPING.md) 抓取——ego-lite 优先，Playwright 仅在无 ego-lite 时兜底；输出 `content.md`/`content.html`、`network.json` 请求清单和截图。用请求清单恢复数据契约与接口，再按 Study→Build→Check→Refine 复刻并与原页面同输入对照；只照截图复刻不算完成。
 
 | 用户目标 | 首选 REA MCP 工具 | 官方参考 |
 | --- | --- | --- |
@@ -32,7 +34,7 @@ REA 是一套「从已发布产物还原实现」的工具集（MCP server + CLI
 
 ## 何时用
 
-用：目标只有产物没有源码——原生可执行文件、Electron/asar 包、网页 bundle、APK/IPA、固件、抓包记录；要弄清某个功能怎么实现的、两个版本差在哪、接口和请求头是什么、伪代码里某段逻辑是什么。
+用：目标只有产物没有源码——原生可执行文件、Electron/asar 包、网页 bundle、APK/IPA、固件、抓包记录；要弄清某个功能怎么实现的、两个版本差在哪、接口和请求头是什么、伪代码里某段逻辑是什么。网页/网站目标同样用：抓取页面与渲染后资源、提取 Markdown、深度爬取、处理 Cloudflare、自适应解析、分析 XHR/API 请求、截图，或整站/整页复刻。
 
 不用：有完整源码仓库的常规架构分析——用 codegraph 和项目自带工具即可，也不要跑 REA 的 readiness / provider 命令。
 
@@ -114,6 +116,8 @@ npx -y rea-agents@latest --mcp       # 以 MCP stdio server 启动
    - 判断 429 是额度还是门槛：同一时间用官方客户端发一句对照，官方也被拒就是额度。
 7. 本机 Node 版本可能低于 rea-agents 要求（`22.x >=22.23.4`、`24.x >=24.22.1`、`26.12.1+`；npm 只报 EBADENGINE 警告）。遇到 `REA requires Node.js ... this process runs ...` 时不要停在报错：先看 `ls ~/.volta/tools/image/node/`，本机已有 `24.23.0` 等新版，直接 `PATH="$HOME/.volta/tools/image/node/24.23.0/bin:$PATH" npx -y rea-agents@latest ...`，无需 `volta install`。若 `node -v` 仍是旧版，是 shell PATH 里显式版本目录排在 shim 前；不要改项目 pin。`rea doctor --json` 里 `node`/`host` 项 healthy 才表示 Node 已够（原只要这两项，实测 `healthy:false` 由缺原生 provider 引起，不影响 JS 分析）。
 
+8. 要复现 Electron 桌面 App 的 TLS 指纹：fuse `RunAsNode` 开着时（`npx -y @electron/fuses read --app <App>.app` 查），`ELECTRON_RUN_AS_NODE=1 <App>.app/Contents/MacOS/<App> script.mjs` 就是同款运行时（Electron = BoringSSL），用它的 `node:https` 发请求即可；系统 node 和 Python httpx 的 ClientHello 都与它不同（2026-12-18 实测 AStudio 三方 JA3 全不同），先量再决定。本地抓 ClientHello 用标准库 `ssl.MemoryBIO` 手动驱动握手，三个坑：握手完成那一段里可能带着应用数据，要循环读到 `SSLWantReadError` 再等 socket；解析时先按 record 头把握手流拼起来（ClientHello 会跨 record），并跳过 2 字节扩展总长，`ec_point_formats` 是 1 字节长度。脚本见 `/Users/wfly/Documents/code/wfly/bolierplate/other/temp/soft-ops/astudio/20261218-parity/tls/run.py`；解析到 ClientHello 就立刻把这条记录放进结果，否则握手后续失败时它会被丢掉。
+
 ## 读哪篇 reference
 
 | 目标 / 问题 | 读 |
@@ -132,7 +136,21 @@ npx -y rea-agents@latest --mcp       # 以 MCP stdio server 启动
 | jailbreaks 全量原文、模型与版本索引、提示词逆向及授权防御测试 | [jailbreaks/README.md](references/jailbreaks/README.md) |
 | Awesome-REA：六领域工具、案例与论文的离线目录、来源和更新 | [awesome-rea/README.md](references/awesome-rea/README.md) |
 | 资源选择、C0–C3 / Unknown、论文局限与复刻验收 | [resource-selection.md](references/resource-selection.md) |
+| 网页/网站抓取、场景路由、选项、输出与 `meta.json` | [scraper/SCRAPING.md](scraper/SCRAPING.md)，细化见 `scraper/references/*.md`、`scraper/docs/*.md` |
+| 抓取依赖安装与自检 | `scraper/install-deps.sh`、`scraper/verify.sh` |
 | 官方 skill 全文（工具路由、工作方式、完成标准） | [upstream-SKILL.md](references/upstream-SKILL.md) |
+
+## 网页抓取（scraper）
+
+```bash
+node "$REA_SKILL_DIR/scraper/scripts/scrape.mjs" <url> [--intent ...] [--tool ...] [--format ...] [--out <dir>]
+```
+
+- 有 ego-lite（`command -v ego-browser`）时所有浏览器抓取只走 ego-lite，每次开独立 task space、结束即关闭；没有才用 Playwright 兜底，不另起 Chrome。
+- 简单静态页 `curl` 即可，不进 scraper。
+- 读输出目录 `meta.json` 确认工具与判断依据，再交付 `content.md`/`content.html`/`network.json`/截图。
+- 不记录 Cookie、Token 或密码；凭据只从环境变量或私有配置读取。
+- 以浏览器执行远端业务动作前，遵守 [浏览器到 API 强制演进](../../BROWSER_API_EVOLUTION.md)。
 
 ## 工作方式（官方要求，摘要）
 

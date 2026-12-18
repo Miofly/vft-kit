@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * web-scrape - 智能网页抓取调度器
+ * rea scraper - 智能网页抓取调度器
  * 根据场景自动选择 Scrapling / Crawl4AI / ego-lite / Playwright
  */
 
 import { spawn, execSync } from 'child_process';
 import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'fs';
-import { join, dirname } from 'path';
+import { join, dirname, isAbsolute } from 'path';
 import { fileURLToPath } from 'url';
 import https from 'https';
 import http from 'http';
@@ -483,7 +483,7 @@ function runEgoProcess(source) {
 async function runEgo(url, options, outDir) {
   console.log('\n🚀 使用 ego-lite 抓取...\n');
 
-  const taskName = `web-scrape ${new URL(url).hostname} ${process.pid}`;
+  const taskName = `rea scraper ${new URL(url).hostname} ${process.pid}`;
   const htmlPath = join(outDir, 'index.html');
   const screenshotPath = join(outDir, 'screenshot.png');
   const networkPath = join(outDir, 'network.json');
@@ -567,7 +567,7 @@ async function main() {
   const startTime = Date.now();
   const options = parseArgs();
 
-  console.log(`\n🕷️  web-scrape\n`);
+  console.log(`\n🕷️  rea scraper\n`);
   console.log(`URL: ${options.url}`);
   if (options.intent) console.log(`意图: ${options.intent}`);
   console.log();
@@ -578,7 +578,8 @@ async function main() {
   // 准备输出目录
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   const domain = new URL(options.url).hostname.replace(/^www\./, '');
-  const outDir = join(process.cwd(), options.out, `${domain}-${timestamp}`);
+  const outRoot = isAbsolute(options.out) ? options.out : join(process.cwd(), options.out);
+  const outDir = join(outRoot, `${domain}-${timestamp}`);
 
   if (!existsSync(outDir)) {
     mkdirSync(outDir, { recursive: true });

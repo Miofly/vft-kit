@@ -1,9 +1,6 @@
----
-name: web-scrape
-description: 智能网页抓取与场景路由工具，按需求选择 Scrapling、Crawl4AI 或 ego-lite（ego-browser），没有 ego-lite 时用 Playwright 兜底。用户要求抓取网页、提取 Markdown、深度爬取、处理 Cloudflare、自适应解析、下载渲染资源、截图或分析 XHR/API 请求时使用。
----
+# 网页抓取与复刻（rea 的 scraper 分支）
 
-# web-scrape
+本目录是 rea 的网页分支：负责网页和网站目标的抓取、接口采集、资源下载与复刻取证。入口和总路由在 [../SKILL.md](../SKILL.md)，这里只维护抓取实现与工具选择。原 `web-scrape` skill 已并入此处，命令改为由 rea 调用。
 
 智能网页抓取工具，根据场景自动选择最佳抓取策略。先静默探测 `command -v ego-browser >/dev/null 2>&1`：有 ego-lite 时所有需要浏览器的抓取（登录态、截图、网络请求）都走 ego-lite，每次抓取开一个独立 task space、结束即关闭，自动选择和回退都不会选 Playwright；没有 ego-lite 的环境才用 Playwright 兜底，不另起 Chrome：
 
@@ -27,13 +24,13 @@ description: 智能网页抓取与场景路由工具，按需求选择 Scrapling
 
 ## 浏览器到 API 的强制演进
 
-本 skill 只要以浏览器执行远端业务动作，就必须先读并遵守 [浏览器到 API 强制演进](../../BROWSER_API_EVOLUTION.md)。登录、验证码、2FA、纯视觉验收可保留浏览器；认证后的可接口化动作仍须抓取、复现、独立回验，并在同一任务自更新本 skill 与脚本。
+本 skill 只要以浏览器执行远端业务动作，就必须先读并遵守 [浏览器到 API 强制演进](../../../BROWSER_API_EVOLUTION.md)。登录、验证码、2FA、纯视觉验收可保留浏览器；认证后的可接口化动作仍须抓取、复现、独立回验，并在同一任务自更新本 skill 与脚本。
 
 ## 核心流程
 
 1. 读 [policies.md](references/policies.md)；简单静态页直接 `curl`，不进本 skill。
 2. 静默探测 `command -v ego-browser >/dev/null 2>&1`，决定浏览器后端。
-3. 跑调度脚本：`node "$SKILL_DIR/scripts/scrape.mjs" <url> [--intent ...] [--tool ...] [--format ...] [--out <dir>]`。
+3. 跑调度脚本：`node "$REA_SKILL_DIR/scraper/scripts/scrape.mjs" <url> [--intent ...] [--tool ...] [--format ...] [--out <dir>]`（`REA_SKILL_DIR` 为本 rea skill 绝对路径）。
 4. 脚本按意图、URL、Cloudflare 检测选工具；失败按回退链换下一个工具。
 5. 读输出目录的 `meta.json` 确认工具与判断依据，再交付 `content.md`/`content.html`/`network.json`/截图。
 6. ego-lite 抓取结束即关闭该 task space。

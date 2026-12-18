@@ -6,14 +6,14 @@
 
 ```bash
 # 在 vft-kit 项目根目录
-SKILL_DIR="skills/web-automation/web-scrape"
+SKILL_DIR="skills/dev-workflow/rea/scraper"
 node "$SKILL_DIR/scripts/scrape.mjs" <url> [options]
 ```
 
 或通过 Claude Code skill：
 
 ```text
-用 web-scrape 抓取 https://example.com 并转成 Markdown
+用 rea scraper 抓取 https://example.com 并转成 Markdown
 ```
 
 ### 选项

@@ -1,0 +1,78 @@
+#!/bin/sh
+# freefall-bg [-y|--confirm] <target-app> "<task>" [timeout-seconds]
+# Run one Freefall task in Background mode: Accessibility actions only, pointer
+# untouched, capture limited to the target app. Starts the brain on the loopback
+# port when it is not already listening.
+# Env:
+#   FREEFALL_CLI        brain CLI (default: freefall)
+#   FREEFALL_CLIENT     headless client (default: freefall-client)
+#   FREEFALL_PORT       brain port (default: 8765)
+#   FREEFALL_BRAIN_LOG  brain log (default: ~/Library/Logs/Freefall/serve.log)
+set -u
+
+usage() {
+  echo "usage: freefall-bg [-y|--confirm] <target-app> \"<task>\" [timeout-seconds]" >&2
+  exit 2
+}
+
+CONFIRM=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -y|--confirm) CONFIRM="--confirm yes"; shift ;;
+    -h|--help) sed -n '2p' "$0"; exit 0 ;;
+    --) shift; break ;;
+    -*) echo "unknown option: $1" >&2; usage ;;
+    *) break ;;
+  esac
+done
+
+APP="${1:-}"
+TASK="${2:-}"
+TIMEOUT="${3:-60}"
+if [ -z "$APP" ] || [ -z "$TASK" ]; then usage; fi
+case "$TIMEOUT" in
+  ''|*[!0-9]*) echo "timeout must be a positive integer" >&2; exit 2 ;;
+esac
+
+CLI="${FREEFALL_CLI:-freefall}"
+CLIENT="${FREEFALL_CLIENT:-freefall-client}"
+PORT="${FREEFALL_PORT:-8765}"
+BRAIN_LOG="${FREEFALL_BRAIN_LOG:-$HOME/Library/Logs/Freefall/serve.log}"
+mkdir -p "$(dirname "$BRAIN_LOG")"
+
+listening() { lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; }
+
+if ! listening; then
+  nohup "$CLI" serve --port "$PORT" >>"$BRAIN_LOG" 2>&1 &
+  i=0
+  while ! listening; do
+    i=$((i + 1))
+    if [ "$i" -ge 30 ]; then
+      echo "error: brain did not start on 127.0.0.1:$PORT; see $BRAIN_LOG" >&2
+      tail -5 "$BRAIN_LOG" >&2
+      exit 1
+    fi
+    sleep 0.5
+  done
+fi
+
+CLIENT_LOG="$(mktemp "${TMPDIR:-/tmp}/freefall-bg.XXXXXX")"
+# shellcheck disable=SC2086  # CONFIRM is one optional "--confirm yes" pair
+"$CLIENT" connect --brain "ws://127.0.0.1:$PORT" --mode background \
+  --target-app "$APP" --capture app --fps 2 --text "$TASK" \
+  --once "$((TIMEOUT + 5))" $CONFIRM >"$CLIENT_LOG" 2>&1 &
+CPID=$!
+cleanup() { kill "$CPID" 2>/dev/null; rm -f "$CLIENT_LOG"; }
+trap cleanup EXIT INT TERM
+
+i=0
+while [ "$i" -lt "$((TIMEOUT * 2))" ]; do
+  if grep -qE '\] task [0-9]+ (done|stopped)' "$CLIENT_LOG"; then break; fi
+  kill -0 "$CPID" 2>/dev/null || break
+  sleep 0.5
+  i=$((i + 1))
+done
+kill "$CPID" 2>/dev/null
+wait "$CPID" 2>/dev/null
+cat "$CLIENT_LOG"
+if grep -qE '\] task [0-9]+ done' "$CLIENT_LOG"; then exit 0; else exit 1; fi

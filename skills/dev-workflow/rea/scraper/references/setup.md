@@ -20,7 +20,7 @@ playwright install chromium  # Crawl4AI 需要
 脚本首次运行会检测依赖，缺失时输出：
 
 ```
-[web-scrape] 缺少 Python 依赖，请运行：
+[rea scraper] 缺少 Python 依赖，请运行：
 
   pip install scrapling crawl4ai playwright
   playwright install chromium

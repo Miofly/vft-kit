@@ -1,12 +1,12 @@
 #!/bin/bash
-# web-scrape 完整性验证脚本
+# rea scraper 完整性验证脚本
 
 set -e
 
 SKILL_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$SKILL_DIR"
 
-echo "🔍 web-scrape 完整性验证"
+echo "🔍 rea scraper 完整性验证"
 echo ""
 
 # 颜色定义
@@ -42,7 +42,7 @@ check_executable() {
 echo "1️⃣  检查文件结构..."
 MISSING=0
 
-check_file "SKILL.md" || ((MISSING++))
+check_file "SCRAPING.md" || ((MISSING++))
 check_file "README.md" || ((MISSING++))
 check_file "QUICKSTART.md" || ((MISSING++))
 check_file "install-deps.sh" || ((MISSING++))
@@ -130,7 +130,7 @@ echo ""
 
 # 6. 检查 Playwright worker
 echo "6️⃣  检查本地 Playwright worker..."
-echo -e "  ${GREEN}✓${NC} web-scrape 自包含 Playwright worker"
+echo -e "  ${GREEN}✓${NC} rea scraper 自包含 Playwright worker"
 
 echo ""
 

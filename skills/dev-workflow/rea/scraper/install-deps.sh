@@ -1,9 +1,9 @@
 #!/bin/bash
-# web-scrape 依赖安装脚本
+# rea scraper 依赖安装脚本
 
 set -e
 
-echo "🔧 web-scrape 依赖安装"
+echo "🔧 rea scraper 依赖安装"
 echo ""
 
 # 检查 Python

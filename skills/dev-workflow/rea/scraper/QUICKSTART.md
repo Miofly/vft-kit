@@ -1,11 +1,11 @@
-# web-scrape 快速开始
+# rea scraper 快速开始
 
 > **浏览器后端规则（以 SKILL.md 为准）**：本机有 ego-lite（`command -v ego-browser`）时，所有需要浏览器的抓取（登录态、截图、网络请求）都走 ego-lite，每次抓取开一个独立 task space、结束即关闭，自动选择和回退都不选 Playwright。下文的 Playwright 内容只适用于没有 ego-lite 的环境。
 
 ## 安装依赖
 
 ```bash
-cd /path/to/vft-kit/skills/web-automation/web-scrape
+cd /path/to/vft-kit/skills/dev-workflow/rea/scraper
 ./install-deps.sh
 ```
 
@@ -177,7 +177,7 @@ playwright install chromium
 直接对 Claude Code 说：
 
 ```text
-用 web-scrape 抓取 https://docs.python.org 并转成 Markdown
+用 rea scraper 抓取 https://docs.python.org 并转成 Markdown
 ```
 
 或：
@@ -198,7 +198,7 @@ const execFileAsync = promisify(execFile);
 
 async function scrapeWebsite(url, intent) {
   const { stdout } = await execFileAsync('node', [
-    '/path/to/vft-kit/skills/web-automation/web-scrape/scripts/scrape.mjs',
+    '/path/to/vft-kit/skills/dev-workflow/rea/scraper/scripts/scrape.mjs',
     url,
     '--intent', intent,
     '--out', './output',
